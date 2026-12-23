@@ -85,6 +85,7 @@ public class MultiplayerController : Photon.MonoBehaviour
 
 	private void Awake()
 	{
+		PhotonNetwork.offlineMode = true;
 		ConfigurePhotonConnection();
 		if (instance == null)
 		{
@@ -100,7 +101,6 @@ public class MultiplayerController : Photon.MonoBehaviour
 
 	private static void ConfigurePhotonConnection()
 	{
-		PhotonNetwork.offlineMode = false;
 		if (PhotonNetwork.PhotonServerSettings != null)
 		{
 			PhotonNetwork.PhotonServerSettings.AppID = PhotonAppId;
@@ -124,25 +124,19 @@ public class MultiplayerController : Photon.MonoBehaviour
 
 	public void ConnectToPhoton()
 	{
+		PhotonNetwork.offlineMode = true;
 		ConfigurePhotonConnection();
-		if (PhotonNetwork.connectionState == ConnectionState.Connected)
-		{
-			PhotonNetwork.JoinLobby();
-			return;
-		}
-		GameConnectionScreen.instance.PrintLog("Connecting...");
-		if (!PhotonNetwork.ConnectUsingSettings(PhotonGameVersionString))
-		{
-			if (ConnectionFailed != null)
-			{
-				ConnectionFailed();
-			}
-			UnityEngine.Debug.LogError("Fail");
-		}
+		OnConnectedToMaster();
+		OnConnectedToPhoton();
+		OnJoinedLobby();
 	}
 
 	public void DisconnectToPhoton()
 	{
+		if (PhotonNetwork.offlineMode)
+		{
+			return;
+		}
 		if (PhotonNetwork.connectionState == ConnectionState.Connected || PhotonNetwork.connectionState == ConnectionState.Connecting)
 		{
 			PhotonNetwork.Disconnect();
@@ -155,6 +149,14 @@ public class MultiplayerController : Photon.MonoBehaviour
 		hashtable.Add("mode", (int)gameType);
 		hashtable.Add("pass", string.Empty);
 		Hashtable expectedCustomRoomProperties = hashtable;
+		if (PhotonNetwork.offlineMode)
+		{
+			if (PhotonNetwork.room == null)
+			{
+				CreateRoomWithSelectedParams(MaxPlayersCountPerMode(gameType));
+			}
+			return;
+		}
 		PhotonNetwork.JoinRandomRoom(expectedCustomRoomProperties, MaxPlayersCountPerMode(gameType));
 	}
 
@@ -169,6 +171,15 @@ public class MultiplayerController : Photon.MonoBehaviour
 		hashtable.Add("mode", (int)mode);
 		hashtable.Add("pass", string.Empty);
 		Hashtable expectedCustomRoomProperties = hashtable;
+		if (PhotonNetwork.offlineMode)
+		{
+			gameType = mode;
+			if (PhotonNetwork.room == null)
+			{
+				CreateRoomWithSelectedParams(MaxPlayersCountPerMode(mode));
+			}
+			return;
+		}
 		PhotonNetwork.JoinRandomRoom(expectedCustomRoomProperties, MaxPlayersCountPerMode(mode));
 	}
 
@@ -201,22 +212,22 @@ public class MultiplayerController : Photon.MonoBehaviour
 	private void OnJoinedLobby()
 	{
 		UnityEngine.Debug.Log("OnJoinedLobby");
-		GameConnectionScreen.instance.PrintLog("JoinedLobby");
-		GameConnectionScreen.instance.OnJoinedLobby();
-		if (JoinedToLobby != null)
+		if (GameConnectionScreen.instance != null)
 		{
-			JoinedToLobby();
+			GameConnectionScreen.instance.PrintLog("JoinedLobby");
+			GameConnectionScreen.instance.OnJoinedLobby();
 		}
+		JoinedToLobby?.Invoke();
 	}
 
 	private void OnConnectedToPhoton()
 	{
 		UnityEngine.Debug.Log("OnConnectedToPhoton");
-		GameConnectionScreen.instance.PrintLog("OnConnectedToPhoton");
-		if (PhotonConnected != null)
+		if (GameConnectionScreen.instance != null)
 		{
-			PhotonConnected();
+			GameConnectionScreen.instance.PrintLog("OnConnectedToPhoton");
 		}
+		PhotonConnected?.Invoke();
 	}
 
 	private void OnConnectionFail()
@@ -241,7 +252,10 @@ public class MultiplayerController : Photon.MonoBehaviour
 	private void OnConnectedToMaster()
 	{
 		UnityEngine.Debug.Log("OnConnectedToMaster");
-		PhotonNetwork.JoinLobby();
+		if (!PhotonNetwork.offlineMode)
+		{
+			PhotonNetwork.JoinLobby();
+		}
 	}
 
 	private void OnCreatedRoom()
