@@ -5,12 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     container: unityci/editor:ubuntu-2019.4.40f1-base-1
     steps:
-      - name: Generate ALF
+      - name: Generate and Print ALF
         run: |
           unity-editor -batchmode -nographics -createManualActivationFile -quit || true
-          find / -name "*.alf" -exec cp {} ./ \; 2>/dev/null || true
-          ls -la *.alf
-      - uses: actions/upload-artifact@v4
-        with:
-          name: unity-alf
-          path: "*.alf"
+          find / -name "*.alf" -exec cat {} \; 2>/dev/null
