@@ -36,12 +36,6 @@ public class MainMenuScreen : BaseScreen
 
 	private bool autoJoinGameAfterConnection;
 
-	private Transform menuChicken;
-	private Animator menuChickenAnim;
-	private Vector3 walkOrigin;
-	private Vector3 walkDestination;
-	private float idlePauseTimer;
-
 	public override void Awake()
 	{
 		base.Awake();
@@ -82,95 +76,20 @@ public class MainMenuScreen : BaseScreen
 		ShopController.instance.CreateMenuPlayer();
 		Camera.main.transform.position = CameraPosForThisScreen.position;
 		Camera.main.transform.rotation = CameraPosForThisScreen.rotation;
-		Camera.main.clearFlags = CameraClearFlags.Skybox;
 		if ((bool)threeDTitle)
 		{
 			threeDTitle.SetActive(true);
 		}
 		MultiplayerController.instance.DisconnectToPhoton();
-
-		if (playerPosForThisScreen != null)
-		{
-			walkOrigin = playerPosForThisScreen.position;
-			menuChickenAnim = playerPosForThisScreen.GetComponentInChildren<Animator>(true);
-			if (menuChickenAnim != null)
-			{
-				menuChicken = menuChickenAnim.transform;
-				menuChicken.position = walkOrigin;
-				ChooseNextDestination();
-			}
-		}
 	}
 
 	protected override void OnHide()
 	{
 		base.OnHide();
-		SetChickenWalking(false);
-		if (menuChicken != null && playerPosForThisScreen != null)
-		{
-			menuChicken.position = playerPosForThisScreen.position;
-			menuChicken.rotation = playerPosForThisScreen.rotation;
-		}
-		menuChicken = null;
 		Camera.main.transform.SetParent(null);
 		if ((bool)threeDTitle)
 		{
 			threeDTitle.SetActive(false);
-		}
-	}
-
-	private void Update()
-	{
-		if (menuChicken == null || !base.isActiveAndEnabled)
-			return;
-
-		if (idlePauseTimer > 0f)
-		{
-			idlePauseTimer -= Time.deltaTime;
-			SetChickenWalking(false);
-			return;
-		}
-
-		Vector3 flatTarget = new Vector3(walkDestination.x, menuChicken.position.y, walkDestination.z);
-		Vector3 delta = flatTarget - menuChicken.position;
-
-		if (delta.magnitude < 0.15f)
-		{
-			idlePauseTimer = UnityEngine.Random.Range(1.2f, 2.5f);
-			ChooseNextDestination();
-			SetChickenWalking(false);
-		}
-		else
-		{
-			SetChickenWalking(true);
-			Quaternion targetRot = Quaternion.LookRotation(delta.normalized);
-			menuChicken.rotation = Quaternion.Slerp(menuChicken.rotation, targetRot, Time.deltaTime * 5f);
-			menuChicken.position += menuChicken.forward * (1.25f * Time.deltaTime);
-		}
-	}
-
-	private void ChooseNextDestination()
-	{
-		Vector2 circle = UnityEngine.Random.insideUnitCircle * 1.5f;
-		walkDestination = walkOrigin + new Vector3(circle.x, 0f, circle.y);
-	}
-
-	private void SetChickenWalking(bool isWalking)
-	{
-		if (menuChickenAnim == null)
-			return;
-
-		foreach (AnimatorControllerParameter param in menuChickenAnim.parameters)
-		{
-			string lower = param.name.ToLower();
-			if (param.type == AnimatorControllerParameterType.Bool && (lower.Contains("walk") || lower.Contains("run") || lower.Contains("move")))
-			{
-				menuChickenAnim.SetBool(param.name, isWalking);
-			}
-			else if (param.type == AnimatorControllerParameterType.Float && (lower.Contains("speed") || lower.Contains("move")))
-			{
-				menuChickenAnim.SetFloat(param.name, isWalking ? 0.5f : 0f);
-			}
 		}
 	}
 
@@ -254,27 +173,27 @@ public class MainMenuScreen : BaseScreen
 
 	public void OnFacebookBtn()
 	{
-		Application.OpenURL("https://www.facebook.com/chaloapps.chaloapps");
+		Application.OpenURL("https://facebook.com");
 	}
 
 	public void OnVKBtn()
 	{
-		Application.OpenURL("https://vk.com/club143386452");
+		Application.OpenURL("https://vk.com");
 	}
 
 	public void OnRateAppBtn()
 	{
 		if (Application.platform == RuntimePlatform.Android)
 		{
-			Application.OpenURL("https://play.google.com/store/apps/details?id=com.chaloapps.shootersandbox");
+			Application.OpenURL("https://google.com");
 		}
 		else if (Application.platform == RuntimePlatform.IPhonePlayer)
 		{
-			Application.OpenURL("https://itunes.apple.com/ru/app/strikebox-team-fight-shooter/id1435785527");
+			Application.OpenURL("https://apple.com");
 		}
 		else
 		{
-			Application.OpenURL("https://play.google.com/store/apps/details?id=com.chaloapps.shootersandbox");
+			Application.OpenURL("https://google.com");
 		}
 	}
 
