@@ -16,12 +16,14 @@ jobs:
           mkdir -p apk_extracted
           unzip -q base.apk -d apk_extracted
           find Assets/Scripts -name "*.cs" ! -path "*/Poly2Tri/*" ! -path "*/Ionic.Zip.Unity/*" ! -path "*/Editor/*" > sources.txt
-          mcs -unsafe -nowarn:0436 -r:System.dll -r:Microsoft.CSharp.dll -target:library -out:apk_extracted/assets/bin/Data/Managed/Assembly-CSharp.dll -lib:apk_extracted/assets/bin/Data/Managed $(ls apk_extracted/assets/bin/Data/Managed/*.dll | grep -v "Assembly-CSharp.dll" | sed 's/^/-r:/') @sources.txt || { mcs -unsafe -nowarn:0436 -r:System.dll -r:Microsoft.CSharp.dll -target:library -out:test.dll -lib:apk_extracted/assets/bin/Data/Managed $(ls apk_extracted/assets/bin/Data/Managed/*.dll | grep -v "Assembly-CSharp.dll" | sed 's/^/-r:/') @sources.txt 2>&1 | grep "error CS"; exit 1; }
+          mcs -unsafe -nowarn:0436 -r:System.dll -r:Microsoft.CSharp.dll -target:library -out:apk_extracted/assets/bin/Data/Managed/Assembly-CSharp.dll -lib:apk_extracted/assets/bin/Data/Managed $(ls apk_extracted/assets/bin/Data/Managed/*.dll | grep -v "Assembly-CSharp.dll" | sed 's/^/-r:/') @sources.txt
           cd apk_extracted
           zip -0 -qr ../unsigned.apk .
           cd ..
           keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           apksigner sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out ChickenGun-Mod.apk unsigned.apk
           ls -lh ChickenGun-Mod.apk
-          curl --upload-file ChickenGun-Mod.apk https://bashupload.com
-
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChickenGun-Mod-APK
+          path: ChickenGun-Mod.apk
