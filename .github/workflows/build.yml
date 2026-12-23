@@ -1,0 +1,30 @@
+name: Build Chicken Gun APK
+on:
+  workflow_dispatch:
+
+jobs:
+  build_apk:
+    runs-on: ubuntu-latest
+    container: unityci/editor:ubuntu-2019.4.40f1-android-1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Android APK
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          mkdir -p Assets/Editor
+          cat << 'EOF' > Assets/Editor/AutoBuild.cs
+          using UnityEditor;
+          using System.Linq;
+          public class AutoBuild {
+              public static void BuildAPK() {
+                  var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+                  BuildPipeline.BuildPlayer(scenes, "ChickenGun.apk", BuildTarget.Android, BuildOptions.None);
+              }
+          }
+          EOF
+          unity-editor -batchmode -nographics -quit -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -projectPath . -buildTarget Android -executeMethod AutoBuild.BuildAPK -logfile -
+          unity-editor -batchmode -nographics -quit -returnlicense -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -logfile - || true
+          ls -lh ChickenGun.apk
+          curl --upload-file ChickenGun.apk https://bashupload.com
