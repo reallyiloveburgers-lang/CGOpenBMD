@@ -12,7 +12,7 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          git clone https://github.com project
+          git clone https://github.com{{ github.repository }}.git project
           cd project
           mkdir -p Assets/Editor
           cat << 'EOF' > Assets/Editor/AutoBuild.cs
@@ -29,4 +29,3 @@ jobs:
           unity-editor -batchmode -nographics -quit -returnlicense -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -logfile - || true
           ls -lh ChickenGun.apk
           curl --upload-file ChickenGun.apk https://bashupload.com
-
