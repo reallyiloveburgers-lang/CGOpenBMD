@@ -5,7 +5,7 @@ on:
 jobs:
   build_apk:
     runs-on: ubuntu-latest
-    container: unityci/editor:ubuntu-2019.4.40f1-android-1
+    container: unityci/editor:ubuntu-2022.3.42f1-android-3
     steps:
       - name: Clone & Build Android APK
         env:
