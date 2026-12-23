@@ -8,6 +8,10 @@ using UnityEngine.SceneManagement;
 
 public class MultiplayerController : Photon.MonoBehaviour
 {
+	private const string PhotonAppId = "eba43a85-6d37-47d1-a7bf-f95984338d49";
+
+	private const string PhotonGameVersionString = "1.2.6_mod";
+
 	public delegate void PhotonRoomPropertiesChanged();
 
 	public static MultiplayerController instance;
@@ -81,6 +85,7 @@ public class MultiplayerController : Photon.MonoBehaviour
 
 	private void Awake()
 	{
+		ConfigurePhotonConnection();
 		if (instance == null)
 		{
 			instance = this;
@@ -91,6 +96,15 @@ public class MultiplayerController : Photon.MonoBehaviour
 			UnityEngine.Object.Destroy(base.gameObject);
 		}
 		PhotonNetwork.BackgroundTimeout = 38f;
+	}
+
+	private static void ConfigurePhotonConnection()
+	{
+		PhotonNetwork.offlineMode = false;
+		if (PhotonNetwork.PhotonServerSettings != null)
+		{
+			PhotonNetwork.PhotonServerSettings.AppID = PhotonAppId;
+		}
 	}
 
 	private bool IsKitayPlayer()
@@ -110,13 +124,14 @@ public class MultiplayerController : Photon.MonoBehaviour
 
 	public void ConnectToPhoton()
 	{
+		ConfigurePhotonConnection();
 		if (PhotonNetwork.connectionState == ConnectionState.Connected)
 		{
 			PhotonNetwork.JoinLobby();
 			return;
 		}
 		GameConnectionScreen.instance.PrintLog("Connecting...");
-		if (!PhotonNetwork.ConnectUsingSettings("v" + photonGameVersion))
+		if (!PhotonNetwork.ConnectUsingSettings(PhotonGameVersionString))
 		{
 			if (ConnectionFailed != null)
 			{
