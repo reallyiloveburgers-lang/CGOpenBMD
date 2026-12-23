@@ -23,7 +23,8 @@ public class MenuSceneLoader : MonoBehaviour
 
 	private IEnumerator LoadHouseBackground()
 	{
-		AsyncOperation op = SceneManager.LoadSceneAsync("ChaloHouse", LoadSceneMode.Additive);
+		// Load build index 2 (Assets/Scenes/ChaloHouse.unity) additively
+		AsyncOperation op = SceneManager.LoadSceneAsync(2, LoadSceneMode.Additive);
 		if (op != null)
 		{
 			while (!op.isDone)
@@ -32,7 +33,26 @@ public class MenuSceneLoader : MonoBehaviour
 			}
 		}
 
-		// Find where the menu rooster is standing so we can align ChaloHouse behind it
+		// Hide any background wall/plane in the MainMenu scene (excluding the player/UI)
+		Scene menuScene = SceneManager.GetSceneByBuildIndex(0);
+		if (menuScene.IsValid())
+		{
+			foreach (GameObject root in menuScene.GetRootGameObjects())
+			{
+				if (m_Go != null && root == m_Go)
+					continue;
+
+				foreach (MeshRenderer mr in root.GetComponentsInChildren<MeshRenderer>(true))
+				{
+					string n = mr.gameObject.name.ToLower();
+					if (!n.Contains("chicken") && !n.Contains("player") && !n.Contains("gun") && !n.Contains("weapon") && !n.Contains("title") && !n.Contains("text"))
+					{
+						mr.enabled = false;
+					}
+				}
+			}
+		}
+
 		Vector3 anchorPos = Vector3.zero;
 		MainMenuScreen mainMenu = FindObjectOfType<MainMenuScreen>();
 		if (mainMenu != null && mainMenu.playerPosForThisScreen != null)
@@ -40,7 +60,7 @@ public class MenuSceneLoader : MonoBehaviour
 			anchorPos = mainMenu.playerPosForThisScreen.position;
 		}
 
-		Scene houseScene = SceneManager.GetSceneByName("ChaloHouse");
+		Scene houseScene = SceneManager.GetSceneByBuildIndex(2);
 		if (houseScene.IsValid())
 		{
 			GameObject[] roots = houseScene.GetRootGameObjects();
@@ -79,10 +99,10 @@ public class MenuSceneLoader : MonoBehaviour
 				}
 			}
 
-			// Move the entire ChaloHouse map so its center sits right behind the menu chicken
 			if (hasBounds)
 			{
-				Vector3 offset = (anchorPos + new Vector3(0f, -1.5f, 8f)) - houseBounds.center;
+				Vector3 targetCenter = new Vector3(anchorPos.x, anchorPos.y + (houseBounds.extents.y * 0.25f), anchorPos.z + 12f);
+				Vector3 offset = targetCenter - houseBounds.center;
 				foreach (GameObject root in roots)
 				{
 					if (root.activeSelf)
@@ -93,10 +113,11 @@ public class MenuSceneLoader : MonoBehaviour
 			}
 		}
 
-		// Force every active camera to render Skybox + 3D geometry instead of solid green
 		foreach (Camera cam in Camera.allCameras)
 		{
+			cam.orthographic = false;
 			cam.clearFlags = CameraClearFlags.Skybox;
+			cam.cullingMask = -1;
 			cam.farClipPlane = 1000f;
 		}
 	}
