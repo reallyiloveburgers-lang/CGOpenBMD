@@ -12,7 +12,7 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          git clone https://github.com{{ github.repository }}.git project
+          git clone "https://github.com{GITHUB_REPOSITORY}.git" project
           cd project
           mkdir -p Assets/Editor
           cat << 'EOF' > Assets/Editor/AutoBuild.cs
