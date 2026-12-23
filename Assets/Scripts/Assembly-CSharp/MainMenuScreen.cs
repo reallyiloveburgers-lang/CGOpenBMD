@@ -12,7 +12,7 @@ public class MainMenuScreen : BaseScreen
 
 	public Transform playerPosForThisScreen;
 
-	public IDamageReciver f*ck;
+	public IDamageReciver fuck;
 
 	public Text gameVersionLabel;
 
