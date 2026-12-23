@@ -5,29 +5,22 @@ on:
 jobs:
   build_apk:
     runs-on: ubuntu-latest
-    container: unityci/editor:ubuntu-2022.3.42f1-android-3
     steps:
-      - name: Clone & Build Android APK
-        env:
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+      - uses: actions/checkout@v4
+      - name: Compile C# & Patch APK
         run: |
+          sudo apt-get update && sudo apt-get install -y mono-devel zip unzip default-jdk apksigner
           HOST="github.com"
           REPO="$GITHUB_REPOSITORY"
-          git clone "https://${HOST}/${REPO}.git" project
-          cd project
-          mkdir -p Assets/Editor
-          cat << 'EOF' > Assets/Editor/AutoBuild.cs
-          using UnityEditor;
-          using System.Linq;
-          public class AutoBuild {
-              public static void BuildAPK() {
-                  var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
-                  BuildPipeline.BuildPlayer(scenes, "ChickenGun.apk", BuildTarget.Android, BuildOptions.None);
-              }
-          }
-          EOF
-          unity-editor -batchmode -nographics -quit -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -projectPath . -buildTarget Android -executeMethod AutoBuild.BuildAPK -logfile -
-          unity-editor -batchmode -nographics -quit -returnlicense -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -logfile - || true
-          ls -lh ChickenGun.apk
-          curl --upload-file ChickenGun.apk https://bashupload.com
+          curl -L -o base.apk "https://${HOST}/${REPO}/releases/download/v1.2.6/base.apk"
+          mkdir -p apk_extracted
+          unzip -q base.apk -d apk_extracted
+          find Assets/Scripts -name "*.cs" > sources.txt
+          mcs -target:library -out:apk_extracted/assets/bin/Data/Managed/Assembly-CSharp.dll -lib:apk_extracted/assets/bin/Data/Managed $(ls apk_extracted/assets/bin/Data/Managed/*.dll | grep -v "Assembly-CSharp.dll" | sed 's/^/-r:/') @sources.txt
+          cd apk_extracted
+          zip -qr ../unsigned.apk .
+          cd ..
+          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          apksigner sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out ChickenGun-Mod.apk unsigned.apk
+          ls -lh ChickenGun-Mod.apk
+          curl --upload-file ChickenGun-Mod.apk https://bashupload.com
