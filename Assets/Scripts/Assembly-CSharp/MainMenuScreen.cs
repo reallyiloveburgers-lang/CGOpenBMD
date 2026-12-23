@@ -1,204 +1,140 @@
-using System;
+using System.Collections;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
-public class MainMenuScreen : BaseScreen
+public class MenuSceneLoader : MonoBehaviour
 {
-	public Transform CameraPosForThisScreen;
+	public GameObject menuUI;
 
-	public Text playerNamePlaceHolder;
+	private GameObject m_Go;
+	private Transform chickenTransform;
+	private Animator chickenAnimator;
+	private Vector3 walkCenter;
+	private Vector3 walkTarget;
+	private float waitTimer;
 
-	public InputField playerNameInput;
-
-	public Transform playerPosForThisScreen;
-
-	public IDamageReciver fuck;
-
-	public Text gameVersionLabel;
-
-	public GameObject vkButton;
-
-	public GameObject rateButton;
-
-	[SerializeField]
-	private GameObject nameSuggestionWidget;
-
-	[SerializeField]
-	private Dropdown namesDropDown;
-
-	[SerializeField]
-	private GameObject threeDTitle;
-
-	[SerializeField]
-	private GameObject noInternetAlert;
-
-	private const int playerNameLength = 13;
-
-	private bool autoJoinGameAfterConnection;
-
-	public override void Awake()
+	private void Awake()
 	{
-		base.Awake();
+		if (m_Go == null)
+		{
+			m_Go = Object.Instantiate(menuUI);
+		}
 	}
 
 	private void Start()
 	{
-		gameVersionLabel.text = Application.version;
-		Camera.main.transform.position = CameraPosForThisScreen.position;
-		Camera.main.transform.rotation = CameraPosForThisScreen.rotation;
-		if (StorageController.instance.PlayerName != "Player")
+		StartCoroutine(SetupModernMenu());
+	}
+
+	private IEnumerator SetupModernMenu()
+	{
+		// 1. Load ChaloHouse additively behind the MainMenu
+		AsyncOperation op = SceneManager.LoadSceneAsync("ChaloHouse", LoadSceneMode.Additive);
+		if (op != null)
 		{
-			if (StorageController.instance.PlayerName.Length > 13)
+			while (!op.isDone)
 			{
-				StorageController.instance.PlayerName = StorageController.instance.PlayerName.Substring(0, 13);
+				yield return null;
 			}
-			playerNameInput.text = StorageController.instance.PlayerName;
-			playerNamePlaceHolder.gameObject.SetActive(false);
 		}
-		playerNameInput.text = StorageController.instance.PlayerName;
-		OnShow();
-		MultiplayerController.PhotonConnected = (Action)Delegate.Combine(MultiplayerController.PhotonConnected, new Action(OnConnectedToPhoton));
-		MultiplayerController.JoinedToLobby = (Action)Delegate.Combine(MultiplayerController.JoinedToLobby, new Action(OnJoinedToPhotonLobby));
-		MultiplayerController instance = MultiplayerController.instance;
-		instance.ConnectionFailed = (Action)Delegate.Combine(instance.ConnectionFailed, new Action(OnConnectionFail));
-	}
 
-	private void OnDestroy()
-	{
-		MultiplayerController.PhotonConnected = (Action)Delegate.Remove(MultiplayerController.PhotonConnected, new Action(OnConnectedToPhoton));
-		MultiplayerController.JoinedToLobby = (Action)Delegate.Remove(MultiplayerController.JoinedToLobby, new Action(OnJoinedToPhotonLobby));
-		MultiplayerController instance = MultiplayerController.instance;
-		instance.ConnectionFailed = (Action)Delegate.Remove(instance.ConnectionFailed, new Action(OnConnectionFail));
-	}
-
-	protected override void OnShow()
-	{
-		ShopController.instance.CreateMenuPlayer();
-		Camera.main.transform.position = CameraPosForThisScreen.position;
-		Camera.main.transform.rotation = CameraPosForThisScreen.rotation;
-		if ((bool)threeDTitle)
+		// 2. Clean up gameplay objects from ChaloHouse (extra cameras, audio listeners, canvases, spawners)
+		Scene houseScene = SceneManager.GetSceneByName("ChaloHouse");
+		if (houseScene.IsValid())
 		{
-			threeDTitle.SetActive(true);
-		}
-		MultiplayerController.instance.DisconnectToPhoton();
-	}
-
-	protected override void OnHide()
-	{
-		base.OnHide();
-		Camera.main.transform.SetParent(null);
-		if ((bool)threeDTitle)
-		{
-			threeDTitle.SetActive(false);
-		}
-	}
-
-	public void OnShopBtnClick()
-	{
-		ShowAdsOnMenubtnsClick();
-		ScreenManager.instance.ShowScreen(ScreenManager.instance.shopScreen);
-	}
-
-	public void OnMultiplayerBtnClick()
-	{
-		ShowAdsOnMenubtnsClick();
-		MultiplayerController.gameType = GameMode.TeamFight;
-		MultiplayerController.instance.selectedMapID = DataModel.instance.GetRandomMap(GameMode.TeamFight);
-		ScreenManager.instance.ShowScreen(ScreenManager.instance.gameConnectionScreen);
-	}
-
-	public void OnTeamFightBtnClick()
-	{
-		ShowAdsOnMenubtnsClick();
-		autoJoinGameAfterConnection = true;
-		ScreenManager.instance.ShowLoading(true);
-		MultiplayerController.gameType = GameMode.TeamFight;
-		MultiplayerController.instance.selectedMapID = DataModel.instance.GetRandomMap(GameMode.TeamFight);
-		MultiplayerController.instance.ConnectToPhoton();
-	}
-
-	public void OnBattleRoyaleBtnClick()
-	{
-		ShowAdsOnMenubtnsClick();
-		autoJoinGameAfterConnection = true;
-		ScreenManager.instance.ShowLoading(true);
-		MultiplayerController.gameType = GameMode.BattleRoyalePvP;
-		MultiplayerController.instance.selectedMapID = DataModel.instance.GetRandomMap(GameMode.BattleRoyalePvP);
-		MultiplayerController.instance.ConnectToPhoton();
-	}
-
-	public void OnOfflineBtnClick()
-	{
-	}
-
-	private void ShowAdsOnMenubtnsClick()
-	{
-		AdsController.instance.ShowAdsOnMenuBtnsClick();
-	}
-
-	private void OnConnectedToPhoton()
-	{
-	}
-
-	private void OnConnectionFail()
-	{
-		ScreenManager.instance.ShowLoading(false);
-	}
-
-	private void OnJoinedToPhotonLobby()
-	{
-		if (base.isActiveAndEnabled && autoJoinGameAfterConnection)
-		{
-			MultiplayerController.instance.JoinRandomGame();
-			autoJoinGameAfterConnection = true;
-		}
-	}
-
-	public void handlePlayerNameInput()
-	{
-	}
-
-	public void OnEndNameInputEdit()
-	{
-		if (!string.IsNullOrEmpty(playerNameInput.text))
-		{
-			string text = playerNameInput.text;
-			if (text.Length > 13)
+			foreach (GameObject root in houseScene.GetRootGameObjects())
 			{
-				text = text.Substring(0, 13);
+				foreach (Camera cam in root.GetComponentsInChildren<Camera>(true))
+					cam.gameObject.SetActive(false);
+
+				foreach (AudioListener al in root.GetComponentsInChildren<AudioListener>(true))
+					al.enabled = false;
+
+				foreach (Canvas c in root.GetComponentsInChildren<Canvas>(true))
+					c.gameObject.SetActive(false);
+
+				string lower = root.name.ToLower();
+				if (lower.Contains("spawn") || lower.Contains("manager") || lower.Contains("network") || lower.Contains("photon"))
+					root.SetActive(false);
 			}
-			StorageController.instance.PlayerName = text;
+		}
+
+		// 3. Switch the MainMenu camera from solid green to Skybox so ChaloHouse renders
+		Camera mainCam = Camera.main;
+		if (mainCam != null)
+		{
+			mainCam.clearFlags = CameraClearFlags.Skybox;
+		}
+
+		// 4. Find the preview chicken inside menuUI and set up its walk cycle
+		if (m_Go != null)
+		{
+			chickenAnimator = m_Go.GetComponentInChildren<Animator>(true);
+			if (chickenAnimator != null)
+			{
+				chickenTransform = chickenAnimator.transform;
+				walkCenter = chickenTransform.position;
+				PickNewWalkTarget();
+			}
 		}
 	}
 
-	public void OnFacebookBtn()
+	private void Update()
 	{
-		Application.OpenURL("https://www.facebook.com/chaloapps.chaloapps");
-	}
+		if (chickenTransform == null)
+			return;
 
-	public void OnVKBtn()
-	{
-		Application.OpenURL("https://vk.com/club143386452");
-	}
-
-	public void OnRateAppBtn()
-	{
-		if (Application.platform == RuntimePlatform.Android)
+		if (waitTimer > 0f)
 		{
-			Application.OpenURL("https://play.google.com/store/apps/details?id=com.chaloapps.shootersandbox");
+			waitTimer -= Time.deltaTime;
+			SetWalkState(false);
+			return;
 		}
-		else if (Application.platform == RuntimePlatform.IPhonePlayer)
+
+		Vector3 flatTarget = new Vector3(walkTarget.x, chickenTransform.position.y, walkTarget.z);
+		Vector3 dir = flatTarget - chickenTransform.position;
+		float dist = dir.magnitude;
+
+		if (dist < 0.15f)
 		{
-			Application.OpenURL("https://itunes.apple.com/ru/app/strikebox-team-fight-shooter/id1435785527");
+			waitTimer = Random.Range(1.2f, 2.8f);
+			PickNewWalkTarget();
+			SetWalkState(false);
 		}
 		else
 		{
-			Application.OpenURL("https://play.google.com/store/apps/details?id=com.chaloapps.shootersandbox");
+			SetWalkState(true);
+			Quaternion lookRot = Quaternion.LookRotation(dir.normalized);
+			chickenTransform.rotation = Quaternion.Slerp(chickenTransform.rotation, lookRot, Time.deltaTime * 5f);
+			chickenTransform.position += chickenTransform.forward * (1.2f * Time.deltaTime);
 		}
 	}
 
-	public void OpenGamblingScreen()
+	private void PickNewWalkTarget()
 	{
-		ScreenManager.instance.ShowScreen(ScreenManager.instance.gamblingScreen);
+		Vector2 offset = Random.insideUnitCircle * 1.4f;
+		walkTarget = walkCenter + new Vector3(offset.x, 0f, offset.y);
+	}
+
+	private void SetWalkState(bool walking)
+	{
+		if (chickenAnimator == null)
+			return;
+
+		foreach (AnimatorControllerParameter param in chickenAnimator.parameters)
+		{
+			if (param.type == AnimatorControllerParameterType.Bool)
+			{
+				string p = param.name.ToLower();
+				if (p.Contains("walk") || p.Contains("run") || p.Contains("move"))
+					chickenAnimator.SetBool(param.name, walking);
+			}
+			else if (param.type == AnimatorControllerParameterType.Float)
+			{
+				string p = param.name.ToLower();
+				if (p.Contains("speed") || p.Contains("move"))
+					chickenAnimator.SetFloat(param.name, walking ? 0.5f : 0f);
+			}
+		}
 	}
 }
