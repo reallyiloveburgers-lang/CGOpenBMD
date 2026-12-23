@@ -12,7 +12,7 @@ public class MainMenuScreen : BaseScreen
 
 	public Transform playerPosForThisScreen;
 
-	public IDamageReciver fuck;
+	public IDamageReciver f*ck;
 
 	public Text gameVersionLabel;
 
@@ -79,6 +79,14 @@ public class MainMenuScreen : BaseScreen
 		if ((bool)threeDTitle)
 		{
 			threeDTitle.SetActive(true);
+			foreach (TextMesh tm in threeDTitle.GetComponentsInChildren<TextMesh>(true))
+			{
+				tm.text = "YOUR CUSTOM\nTITLE";
+			}
+			foreach (Text uiText in threeDTitle.GetComponentsInChildren<Text>(true))
+			{
+				uiText.text = "MATER\nGUN";
+			}
 		}
 		MultiplayerController.instance.DisconnectToPhoton();
 	}
