@@ -7,12 +7,13 @@ jobs:
     runs-on: ubuntu-latest
     container: unityci/editor:ubuntu-2019.4.40f1-android-1
     steps:
-      - uses: actions/checkout@v4
-      - name: Build Android APK
+      - name: Clone & Build Android APK
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
+          git clone https://github.com project
+          cd project
           mkdir -p Assets/Editor
           cat << 'EOF' > Assets/Editor/AutoBuild.cs
           using UnityEditor;
@@ -28,3 +29,4 @@ jobs:
           unity-editor -batchmode -nographics -quit -returnlicense -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -logfile - || true
           ls -lh ChickenGun.apk
           curl --upload-file ChickenGun.apk https://bashupload.com
+
