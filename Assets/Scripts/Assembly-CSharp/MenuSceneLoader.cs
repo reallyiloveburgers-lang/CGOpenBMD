@@ -32,10 +32,22 @@ public class MenuSceneLoader : MonoBehaviour
 			}
 		}
 
+		// Find where the menu rooster is standing so we can align ChaloHouse behind it
+		Vector3 anchorPos = Vector3.zero;
+		MainMenuScreen mainMenu = FindObjectOfType<MainMenuScreen>();
+		if (mainMenu != null && mainMenu.playerPosForThisScreen != null)
+		{
+			anchorPos = mainMenu.playerPosForThisScreen.position;
+		}
+
 		Scene houseScene = SceneManager.GetSceneByName("ChaloHouse");
 		if (houseScene.IsValid())
 		{
-			foreach (GameObject root in houseScene.GetRootGameObjects())
+			GameObject[] roots = houseScene.GetRootGameObjects();
+			Bounds houseBounds = new Bounds();
+			bool hasBounds = false;
+
+			foreach (GameObject root in roots)
 			{
 				foreach (Camera cam in root.GetComponentsInChildren<Camera>(true))
 					cam.gameObject.SetActive(false);
@@ -48,13 +60,44 @@ public class MenuSceneLoader : MonoBehaviour
 
 				string lower = root.name.ToLower();
 				if (lower.Contains("spawn") || lower.Contains("manager") || lower.Contains("network") || lower.Contains("photon"))
+				{
 					root.SetActive(false);
+					continue;
+				}
+
+				foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+				{
+					if (!hasBounds)
+					{
+						houseBounds = r.bounds;
+						hasBounds = true;
+					}
+					else
+					{
+						houseBounds.Encapsulate(r.bounds);
+					}
+				}
+			}
+
+			// Move the entire ChaloHouse map so its center sits right behind the menu chicken
+			if (hasBounds)
+			{
+				Vector3 offset = (anchorPos + new Vector3(0f, -1.5f, 8f)) - houseBounds.center;
+				foreach (GameObject root in roots)
+				{
+					if (root.activeSelf)
+					{
+						root.transform.position += offset;
+					}
+				}
 			}
 		}
 
-		if (Camera.main != null)
+		// Force every active camera to render Skybox + 3D geometry instead of solid green
+		foreach (Camera cam in Camera.allCameras)
 		{
-			Camera.main.clearFlags = CameraClearFlags.Skybox;
+			cam.clearFlags = CameraClearFlags.Skybox;
+			cam.farClipPlane = 1000f;
 		}
 	}
 }
