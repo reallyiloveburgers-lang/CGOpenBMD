@@ -15,8 +15,8 @@ jobs:
           curl -L -o base.apk "https://${HOST}/${REPO}/releases/download/v1.2.6/base.apk"
           mkdir -p apk_extracted
           unzip -q base.apk -d apk_extracted
-          find Assets/Scripts -name "*.cs" ! -path "*/Poly2Tri/*" ! -path "*/Editor/*" > sources.txt
-          mcs -unsafe -nowarn:0436 -r:System.dll -target:library -out:apk_extracted/assets/bin/Data/Managed/Assembly-CSharp.dll -lib:apk_extracted/assets/bin/Data/Managed $(ls apk_extracted/assets/bin/Data/Managed/*.dll | grep -v "Assembly-CSharp.dll" | sed 's/^/-r:/') @sources.txt || { mcs -unsafe -nowarn:0436 -r:System.dll -target:library -out:test.dll -lib:apk_extracted/assets/bin/Data/Managed $(ls apk_extracted/assets/bin/Data/Managed/*.dll | grep -v "Assembly-CSharp.dll" | sed 's/^/-r:/') @sources.txt 2>&1 | grep "error CS"; exit 1; }
+          find Assets/Scripts -name "*.cs" ! -path "*/Poly2Tri/*" ! -path "*/Ionic.Zip.Unity/*" ! -path "*/Editor/*" > sources.txt
+          mcs -unsafe -nowarn:0436 -r:System.dll -r:Microsoft.CSharp.dll -target:library -out:apk_extracted/assets/bin/Data/Managed/Assembly-CSharp.dll -lib:apk_extracted/assets/bin/Data/Managed $(ls apk_extracted/assets/bin/Data/Managed/*.dll | grep -v "Assembly-CSharp.dll" | sed 's/^/-r:/') @sources.txt || { mcs -unsafe -nowarn:0436 -r:System.dll -r:Microsoft.CSharp.dll -target:library -out:test.dll -lib:apk_extracted/assets/bin/Data/Managed $(ls apk_extracted/assets/bin/Data/Managed/*.dll | grep -v "Assembly-CSharp.dll" | sed 's/^/-r:/') @sources.txt 2>&1 | grep "error CS"; exit 1; }
           cd apk_extracted
           zip -0 -qr ../unsigned.apk .
           cd ..
