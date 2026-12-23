@@ -3,10 +3,12 @@ on: workflow_dispatch
 jobs:
   get_alf:
     runs-on: ubuntu-latest
+    container: unityci/editor:ubuntu-2019.4.40f1-base-1
     steps:
-      - uses: game-ci/unity-request-activation-file@v2
-        id: alf
+      - name: Generate ALF
+        run: |
+          unity-editor -batchmode -nographics -createManualActivationFile -logfile || true
       - uses: actions/upload-artifact@v4
         with:
           name: unity-alf
-          path: ${{ steps.alf.outputs.filePath }}
+          path: "*.alf"
